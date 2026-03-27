@@ -70,7 +70,6 @@ Un thème WordPress simple avec un changeur de couleur d'arrière-plan interacti
    - Définir `DOCKER_IMAGE` sur votre image poussée (ex. : `votre-nom-utilisateur-dockerhub/alumaben:latest`)
 
 3. Démarrer l'environnement de production :
-
    ```bash
    ./start-prod.sh
    ```
