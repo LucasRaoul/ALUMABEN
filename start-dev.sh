@@ -15,7 +15,7 @@ if [ ! -f ".env" ]; then
   exit 1
 fi
 
-docker compose up -d
+docker compose -f docker-compose.dev.yml up -d
 
 echo "Stack dev démarrée :"
 echo "  WordPress  → http://localhost:$(grep PORT .env | cut -d= -f2)"
