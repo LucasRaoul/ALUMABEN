@@ -49,13 +49,12 @@ services:
       - wordpress
     volumes:
       - wp_html:/var/www/html
-      - ./wp-content/themes/alumaben:/var/www/html/wp-content/themes/alumaben
     environment:
       WORDPRESS_DB_HOST: ${WORDPRESS_DB_HOST}
       WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
       WORDPRESS_DB_USER: ${WORDPRESS_DB_USER}
       WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
-    entrypoint: ["sh", "-c", "sleep 15 && wp core install --path=/var/www/html --url=${WP_URL} --title=${WP_TITLE} --admin_user=${WP_ADMIN_USER} --admin_password=${WP_ADMIN_PASSWORD} --admin_email=${WP_ADMIN_EMAIL} --allow-root && wp theme activate alumaben --path=/var/www/html --allow-root"]
+    entrypoint: ["sh", "-c", "sleep 15 && wp core install --path=/var/www/html --url=${WP_URL} --title=${WP_TITLE} --admin_user=${WP_ADMIN_USER} --admin_password=${WP_ADMIN_PASSWORD} --admin_email=${WP_ADMIN_EMAIL} --allow-root"]
 
 volumes:
   db_data:

@@ -42,14 +42,7 @@ Un thème WordPress simple avec un changeur de couleur d'arrière-plan interacti
    ```
 
 3. Démarrer l'environnement de développement :
-
-   Option 1 (direct Docker Compose) :
-   ```bash
-   docker compose -f docker-compose.dev.yml up -d
-   ```
-
-   Option 2 (script pratique) :
-   ```bash
+   ```bash (dans un gitbash)
    ./start-dev.sh
    ```
 
