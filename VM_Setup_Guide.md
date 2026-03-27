@@ -7,9 +7,9 @@ Projet d'infrastructure WordPress
    Lors du provisionnement de votre machine virtuelle Debian sur le service de l'équipe, configurez-la avec les spécifications minimales suivantes :
 
 Setting	Value
-OS:	Debian 12 (Bookworm) — latest stable
-vCPUs:	2 minimum
-RAM	2: GB minimum
+OS: Debian 12 (Bookworm) — latest stable
+vCPUs: 2 minimum
+RAM: 2 GB minimum
 Disk:	20 GB minimum (Docker needs space)
 Network:	Port 22 (SSH) exposed
 
