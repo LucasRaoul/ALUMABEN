@@ -44,14 +44,18 @@ jobs:
         run: |
           echo "Checking WordPress responsiveness..."
           # On attend que WordPress réponde (il peut y avoir un redirect vers l'install)
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:80)
-          if [ "$STATUS" == "200" ] || [ "$STATUS" == "302" ]; then
-            echo "WordPress is UP (Status $STATUS) ✓"
-          else
-            echo "WordPress is DOWN (Status $STATUS) ✗"
-            docker compose -f docker-compose.dev.yml logs wordpress
-            exit 1
-          fi
+          for i in {1..20}; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:80 || echo "000")
+            if [ "$STATUS" == "200" ] || [ "$STATUS" == "302" ]; then
+              echo "WordPress is UP (Status $STATUS) ✓"
+              exit 0
+            fi
+            echo "Waiting for WordPress (Current status: $STATUS)..."
+            sleep 5
+          done
+          echo "WordPress failed to respond in time ✗"
+          docker compose -f docker-compose.dev.yml logs wordpress
+          exit 1
 
       - name: Cleanup Tests
         if: always()
