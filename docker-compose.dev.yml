@@ -12,7 +12,9 @@ services:
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
-      retries: 10
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
   wordpress:
     image: wordpress:latest
