@@ -3,9 +3,10 @@ set -e
 
 REPO_URL="https://github.com/LucasRaoul/ALUMABEN.git"
 
-if [ ! -f "docker-compose.dev.yml" ]; then
-  git clone "$REPO_URL" .
-fi
+if [ -d ".git" ]; then
+  echo "Projet déjà présent → mise à jour..."
+  git pull
+else
 
 if [ ! -f ".env" ]; then
   cp .env.example .env
