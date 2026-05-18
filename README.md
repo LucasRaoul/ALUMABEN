@@ -13,17 +13,34 @@ Un thème WordPress simple avec un changeur de couleur d'arrière-plan interacti
 
 ```
 ├── Dockerfile                    # Image Docker pour la production
-├── docker-compose.dev.yml       # Configuration de l'environnement de développement
-├── docker-compose.prod.yml      # Configuration de l'environnement de production
-├── build-and-push.sh           # Script pour construire et pousser l'image Docker
-├── start-dev.sh                # Script pour démarrer l'environnement de développement
-├── start-prod.sh               # Script pour démarrer l'environnement de production
+├── docker-compose.dev.yml       # Stack dev (wordpress + db + phpmyadmin, wpcli en profile init)
+├── docker-compose.prod.yml      # Stack prod (image proprio + db + phpmyadmin + nginx reverse proxy)
+├── nginx/default.conf           # Config reverse proxy nginx (prod uniquement)
+├── build-and-push.sh           # Construire et pousser l'image Docker sur DockerHub
+├── start-dev.sh                # Démarrer l'environnement de développement
+├── start-prod.sh               # Démarrer l'environnement de production
 ├── .env.example                # Modèle de variables d'environnement
-├── wp-content/themes/alumaben/  # Fichiers du thème WordPress
-│   ├── functions.php           # Fonctions du thème et scripts en file d'attente
-│   ├── index.php               # Modèle principal du thème
-│   └── style.css               # Styles du thème
+├── wp-content/themes/alumaben/  # Fichiers du thème WordPress (bind-mount en dev, copié dans l'image en prod)
 ```
+
+## Architecture
+
+### Développement (3 conteneurs + 1 init optionnel)
+```
+[localhost:DEV_PORT] ──► wordpress ──► db (mariadb)
+[localhost:PMA_PORT] ──► phpmyadmin ──► db
+wpcli (profile "init") : install WP + activation thème, one-shot
+```
+Le thème est bind-mounté → modifications visibles en live sans rebuild.
+
+### Production (4 conteneurs : 3 applicatifs + 1 reverse proxy)
+```
+[VM:PORT]     ──► nginx ──► wordpress ──► db
+[VM:PMA_PORT] ──► nginx ──► phpmyadmin ──► db
+```
+- Le code du thème est **embarqué dans l'image** (pas de bind-mount).
+- `db` est sur un network `backend` marqué `internal: true` (pas d'accès Internet).
+- Seul `nginx` (proxy) expose des ports sur l'hôte.
 
 ## Démarrage Rapide
 
@@ -84,8 +101,12 @@ Copiez `.env.example` vers `.env` et configurez les variables suivantes :
 - `WORDPRESS_DB_PASSWORD` : Mot de passe de la base de données WordPress
 
 ### Ports
-- `PORT` : Port WordPress (par défaut : 8080)
+- `DEV_PORT` : Port WordPress en dev (par défaut : 8080)
+- `PORT` : Port WordPress en prod via le reverse proxy (par défaut : 80)
 - `PMA_PORT` : Port phpMyAdmin (par défaut : 8081)
+
+### Production
+- `DOCKER_IMAGE` : Image propriétaire à utiliser (ex. `votre-user/alumaben:latest`)
 
 ### Configuration WordPress (Optionnel)
 - `WP_URL` : URL du site WordPress
@@ -129,9 +150,10 @@ Lorsqu'il est prêt pour la production :
 - **WP-CLI** : Interface de ligne de commande WordPress
 
 ### Environnement de Production
-- **WordPress** : Image Docker personnalisée avec thème intégré
-- **MariaDB** : Serveur de base de données
-- **phpMyAdmin** : Interface de gestion de base de données
+- **WordPress** : Image Docker personnalisée avec thème intégré (DockerHub)
+- **MariaDB** : Serveur de base de données (network interne, non exposé)
+- **phpMyAdmin** : Interface de gestion de base de données (derrière le reverse proxy)
+- **Nginx** : Reverse proxy — seul service exposé sur l'hôte (ports `PORT` et `PMA_PORT`)
 
 ## Prérequis
 

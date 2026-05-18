@@ -1,37 +1,29 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
-# --- Chargement des variables ---
+# Ce script tourne SUR la VM de production.
+# Le déploiement à distance (depuis local ou GitHub Actions) est géré par .github/workflows/deploy.yml.
+
 if [ ! -f ".env" ]; then
-  echo "Erreur : fichier .env introuvable."
+  echo "Fichier .env manquant. Crée-le à partir de .env.example."
   exit 1
 fi
+
+set -a
 source .env
+set +a
 
-# --- Vérification des variables requises ---
-for VAR in SSH_HOST SSH_PORT SSH_USER SSH_KEY_PATH DOCKERHUB_USERNAME DOCKERHUB_TOKEN; do
-  if [ -z "${!VAR}" ]; then
-    echo "Erreur : $VAR n'est pas défini dans .env"
-    exit 1
-  fi
-done
+: "${DOCKER_IMAGE:?DOCKER_IMAGE non défini dans .env}"
+: "${PORT:?PORT non défini dans .env}"
+: "${PMA_PORT:?PMA_PORT non défini dans .env}"
 
-echo "Connexion SSH à $SSH_USER@$SSH_HOST..."
+echo "Pull de l'image propriétaire : $DOCKER_IMAGE"
+docker pull "$DOCKER_IMAGE"
 
-ssh -i "$SSH_KEY_PATH" -p "$SSH_PORT" -o StrictHostKeyChecking=no \
-  "$SSH_USER@$SSH_HOST" "bash -s" << ENDSSH
-set -e
-
-echo "Connexion à Docker Hub..."
-echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-
-echo "Récupération de l'image..."
-docker pull "$DOCKERHUB_USERNAME/alumaben:latest"
-
-echo "Redémarrage de l'application..."
-cd ~/ALUMABEN
-docker compose -f docker-compose.prod.yml down
+echo "Démarrage de la stack production..."
 docker compose -f docker-compose.prod.yml up -d
 
-echo "Déploiement terminé ✓"
-ENDSSH
+echo ""
+echo "Stack prod démarrée :"
+echo "  WordPress  → http://<IP_VM>:${PORT}"
+echo "  phpMyAdmin → http://<IP_VM>:${PMA_PORT}"
