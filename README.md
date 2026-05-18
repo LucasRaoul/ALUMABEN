@@ -25,22 +25,22 @@ Un thème WordPress simple avec un changeur de couleur d'arrière-plan interacti
 
 ## Architecture
 
-### Développement (3 conteneurs + 1 init optionnel)
+### Développement (4 conteneurs)
 ```
-[localhost:DEV_PORT] ──► wordpress ──► db (mariadb)
-[localhost:PMA_PORT] ──► phpmyadmin ──► db
-wpcli (profile "init") : install WP + activation thème, one-shot
+[wp.localhost]  ──► reverseproxy (Nginx) ──► wordpress ──► db (mariadb)
+[pma.localhost] ──► reverseproxy (Nginx) ──► phpmyadmin ──► db
+wpcli (profile "init") : install WP + activation thème (one-shot, backend)
 ```
 Le thème est bind-mounté → modifications visibles en live sans rebuild.
 
-### Production (4 conteneurs : 3 applicatifs + 1 reverse proxy)
+### Production (4 conteneurs)
 ```
-[VM:PORT]     ──► nginx ──► wordpress ──► db
-[VM:PMA_PORT] ──► nginx ──► phpmyadmin ──► db
+[wp.DOMAIN]  ──► reverseproxy (Nginx) ──► wordpress ──► db (mariadb)
+[pma.DOMAIN] ──► reverseproxy (Nginx) ──► phpmyadmin ──► db
 ```
 - Le code du thème est **embarqué dans l'image** (pas de bind-mount).
-- `db` est sur un network `backend` marqué `internal: true` (pas d'accès Internet).
-- Seul `nginx` (proxy) expose des ports sur l'hôte.
+- `db` est sur un network `backend` marqué `internal: true` (totalement isolé).
+- Seul `reverseproxy` (Nginx) expose le port `80` sur l'hôte.
 
 ## Démarrage Rapide
 
@@ -64,8 +64,8 @@ Le thème est bind-mounté → modifications visibles en live sans rebuild.
    ```
 
 4. Accéder à votre site WordPress :
-   - WordPress : http://localhost:8080 (ou votre PORT configuré)
-   - phpMyAdmin : http://localhost:8081 (ou votre PMA_PORT configuré)
+   - WordPress : http://wp.localhost
+   - phpMyAdmin : http://pma.localhost
 
 ### Configuration de Production
 
@@ -100,10 +100,8 @@ Copiez `.env.example` vers `.env` et configurez les variables suivantes :
 - `WORDPRESS_DB_USER` : Utilisateur de la base de données WordPress
 - `WORDPRESS_DB_PASSWORD` : Mot de passe de la base de données WordPress
 
-### Ports
-- `DEV_PORT` : Port WordPress en dev (par défaut : 8080)
-- `PORT` : Port WordPress en prod via le reverse proxy (par défaut : 80)
-- `PMA_PORT` : Port phpMyAdmin (par défaut : 8081)
+### Nginx Reverse Proxy
+- `DOMAIN` : Le domaine de base utilisé pour le routage (ex. `localhost` en dev, `<VM_IP>.nip.io` ou `votre-domaine.com` en prod)
 
 ### Production
 - `DOCKER_IMAGE` : Image propriétaire à utiliser (ex. `votre-user/alumaben:latest`)
@@ -151,9 +149,9 @@ Lorsqu'il est prêt pour la production :
 
 ### Environnement de Production
 - **WordPress** : Image Docker personnalisée avec thème intégré (DockerHub)
-- **MariaDB** : Serveur de base de données (network interne, non exposé)
+- **MariaDB** : Serveur de base de données (network `backend` interne, non exposé)
 - **phpMyAdmin** : Interface de gestion de base de données (derrière le reverse proxy)
-- **Nginx** : Reverse proxy — seul service exposé sur l'hôte (ports `PORT` et `PMA_PORT`)
+- **Nginx** : Reverse proxy — seul service exposé sur l'hôte (port `80`), route les requêtes HTTP selon les domaines `wp.${DOMAIN}` et `pma.${DOMAIN}`.
 
 ## Prérequis
 
