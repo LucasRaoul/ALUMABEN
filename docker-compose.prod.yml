@@ -1,4 +1,27 @@
+networks:
+  public:
+  frontend:
+    internal: true
+  backend:
+    internal: true
+
 services:
+  reverseproxy:
+    image: nginx:alpine
+    restart: always
+    ports:
+      - "80:80"
+    networks:
+      public:
+      frontend:
+    environment:
+      - DOMAIN=${DOMAIN}
+    volumes:
+      - ./nginx/nginx.prod.conf:/etc/nginx/templates/default.conf.template:ro
+    depends_on:
+      - wordpress
+      - phpmyadmin
+
   db:
     image: mariadb:11
     restart: always
@@ -7,6 +30,8 @@ services:
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    networks:
+      backend:
     volumes:
       - db_data:/var/lib/mysql
     networks:
@@ -21,8 +46,11 @@ services:
   wordpress:
     image: ${DOCKER_IMAGE}
     restart: always
-    expose:
-      - "80"
+#    ports:
+#      - "${PMA_PORT}:80"
+    networks:
+      frontend:
+      backend:
     environment:
       WORDPRESS_DB_HOST: ${WORDPRESS_DB_HOST}
       WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
@@ -38,8 +66,11 @@ services:
   phpmyadmin:
     image: phpmyadmin:latest
     restart: always
-    expose:
-      - "80"
+#    ports:
+#      - "${PMA_PORT}:80"
+    networks:
+      frontend:
+      backend:
     environment:
       PMA_HOST: db
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
