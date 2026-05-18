@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # Ce script tourne SUR la VM de production.
-# Il est appelé à distance par start-prod.sh (depuis la machine du dev).
+# Il est déclenché à distance par start-prod.sh (wrapper SSH côté dev).
+# Il pull l'image DockerHub puis démarre la stack prod (compose).
 
 if [ ! -f ".env" ]; then
   echo "Fichier .env manquant. Crée-le à partir de .env.example."
@@ -16,6 +17,9 @@ set +a
 : "${DOCKER_IMAGE:?DOCKER_IMAGE non défini dans .env}"
 : "${PORT:?PORT non défini dans .env}"
 : "${PMA_PORT:?PMA_PORT non défini dans .env}"
+
+echo "=== Déploiement prod du $(date '+%Y-%m-%d %H:%M:%S') ==="
+echo ""
 
 COMPOSE="docker compose -f docker-compose.prod.yml"
 
