@@ -52,14 +52,19 @@ Le thème est bind-mounté → modifications visibles en live sans rebuild.
    cd ALUMABEN
    ```
 
-2. Copier le fichier d'environnement et remplir vos valeurs :
+2. Rendre tous les scripts exécutables :
+   ```bash
+   chmod +x *.sh
+   ```
+
+3. Copier le fichier d'environnement et remplir vos valeurs :
    ```bash
    cp .env.example .env
    # Éditer .env avec vos identifiants de base de données et paramètres
    ```
 
-3. Démarrer l'environnement de développement :
-   ```bash (dans un gitbash)
+4. Démarrer l'environnement de développement :
+   ```bash
    ./start-dev.sh
    ```
 
@@ -67,22 +72,88 @@ Le thème est bind-mounté → modifications visibles en live sans rebuild.
    - WordPress : http://wp.localhost
    - phpMyAdmin : http://pma.localhost
 
-### Configuration de Production
+### Configuration de Production (VM VirtualBox Debian)
 
-1. Construire et pousser l'image Docker :
+Cette configuration permet de déployer l'application sur une VM de production **sans cloner de dépôt Git ni stocker de code source sur la VM**.
+
+#### 1. Préparation de la VM Debian (Une seule fois)
+
+1. **Installer Docker & Docker Compose** sur votre VM Debian :
+   Connectez-vous en SSH à la VM et exécutez les commandes d'installation officielles :
    ```bash
-   ./build-and-push.sh votre-nom-utilisateur-dockerhub
+   sudo apt-get update
+   sudo apt-get install -y ca-certificates curl gnupg
+   sudo install -m 0755 -d /etc/apt/keyrings
+   curl -fsSL https://download.docker.com/linux/debian/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+   sudo chmod a+r /etc/apt/keyrings/docker.gpg
+   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+   sudo apt-get update
+   sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
    ```
 
-2. Configurer votre environnement de production :
-   - Copier `.env.example` vers `.env`
-   - Remplir les identifiants de base de données de production
-   - Définir `DOCKER_IMAGE` sur votre image poussée (ex. : `votre-nom-utilisateur-dockerhub/alumaben:latest`)
+2. **Autoriser votre utilisateur à lancer Docker sans sudo** (Requis pour le script automatisé) :
+   ```bash
+   sudo usermod -aG docker $USER
+   ```
+   *Fermez votre session SSH et reconnectez-vous pour que les changements prennent effet.*
 
-3. Démarrer l'environnement de production :
+3. **Configurer le Réseau NAT et la Redirection de Ports (Port Forwarding)** dans VirtualBox :
+   Puisque la VM utilise par défaut le mode d'accès réseau **NAT**, elle est masquée derrière un sous-réseau virtuel privé et n'est pas accessible directement depuis l'hôte. Pour permettre à votre script de déploiement et à votre navigateur de communiquer avec la VM, vous devez configurer deux règles de redirection :
+   - **Étape A** : Dans VirtualBox, sélectionnez votre VM Debian, puis cliquez sur **Settings** (engrenage orange).
+   - **Étape B** : Allez dans le menu **Network** (à gauche).
+   - **Étape C** : Sur l'**Adapter 1**, assurez-vous que la case **Enable network adapter** est cochée et que le mode d'accès est bien configuré sur **NAT**.
+   - **Étape D** : Cliquez sur le menu déroulant **Advanced** pour afficher plus d'options, puis cliquez sur le bouton **Port Forwarding**.
+   - **Étape E** : Ajoutez les deux règles suivantes en cliquant sur l'icône verte **`+`** (Ajouter une nouvelle règle) à droite :
+     *   **Règle SSH** (pour envoyer la configuration et contrôler la VM) :
+         *   *Nom* : `SSH`
+         *   *Protocole* : `TCP`
+         *   *IP hôte* : `127.0.0.1`
+         *   *Port hôte* : `2222` *(ou `2223` en cas de conflit)*
+         *   *IP invité* : *(laisser vide)*
+         *   *Port invité* : `22` *(le port SSH standard de Debian)*
+     *   **Règle HTTP** (pour accéder à WordPress et phpMyAdmin depuis votre navigateur) :
+         *   *Nom* : `HTTP`
+         *   *Protocole* : `TCP`
+         *   *IP hôte* : `127.0.0.1`
+         *   *Port hôte* : `80` *(ou `8080` si le port 80 est déjà occupé sur votre machine physique)*
+         *   *IP invité* : *(laisser vide)*
+         *   *Port invité* : `80` *(le port exposé par le reverse-proxy Nginx)*
+
+4. **[Astuce] Activer la connexion SSH sans mot de passe** (Évite d'écrire son mot de passe 4 fois de suite) :
+   Exécutez cette commande depuis le terminal de votre **machine locale** (hôte) :
+   ```bash
+   ssh-copy-id -p 2222 alumaben@127.0.0.1
+   ```
+
+#### 2. Déploiement de l'Application depuis votre Hôte
+
+1. **Remplir le fichier `.env`** localement sur votre machine avec les credentials Docker Hub et SSH :
+   ```ini
+   DOCKERHUB_USERNAME=votre-compte
+   DOCKERHUB_TOKEN=votre-token-pat
+   SSH_HOST=127.0.0.1
+   SSH_PORT=2222
+   SSH_USER=alumaben
+   DOMAIN=127.0.0.1.nip.io
+   DOCKER_IMAGE=votre-compte/alumaben:latest
+   ```
+   *Note : `nip.io` est un résolveur DNS générique gratuit qui redirige n'importe quel sous-domaine contenant une IP (ex: `wp.127.0.0.1.nip.io`) directement vers cette IP, permettant de tester le routage multi-domaine de Nginx sans modifier les fichiers hosts.*
+
+2. **Construire et pousser l'image propriétaire** sur Docker Hub :
+   ```bash
+   ./deploy-dockhub.sh
+   ```
+
+3. **Lancer le déploiement automatisé** :
    ```bash
    ./start-prod.sh
    ```
+   *Ce script va créer le dossier sur la VM, envoyer uniquement les fichiers d'orchestration (.env, docker-compose.prod.yml, nginx.prod.conf) via scp, connecter la VM à votre compte Docker Hub pour récupérer l'image privée et lancer la stack automatiquement.*
+
+4. **Accéder à l'application** :
+   - WordPress : `http://wp.127.0.0.1.nip.io`
+   - phpMyAdmin : `http://pma.127.0.0.1.nip.io`
+
 
 ## Variables d'Environnement
 

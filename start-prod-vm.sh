@@ -15,8 +15,7 @@ source .env
 set +a
 
 : "${DOCKER_IMAGE:?DOCKER_IMAGE non défini dans .env}"
-: "${PORT:?PORT non défini dans .env}"
-: "${PMA_PORT:?PMA_PORT non défini dans .env}"
+: "${DOMAIN:?DOMAIN non défini dans .env}"
 
 echo "=== Déploiement prod du $(date '+%Y-%m-%d %H:%M:%S') ==="
 echo ""
@@ -34,7 +33,7 @@ echo ""
 echo "État des conteneurs :"
 $COMPOSE ps
 
-EXPECTED_SERVICES=("db" "wordpress" "phpmyadmin" "proxy")
+EXPECTED_SERVICES=("db" "wordpress" "phpmyadmin" "reverseproxy")
 FAILED=0
 for svc in "${EXPECTED_SERVICES[@]}"; do
   STATE=$($COMPOSE ps --format '{{.State}}' "$svc" 2>/dev/null || echo "absent")
@@ -55,16 +54,16 @@ fi
 
 # --- Vérification que WordPress répond via le proxy ---
 echo ""
-echo "Attente de la réponse HTTP sur le port ${PORT}..."
+echo "Attente de la réponse HTTP sur le port 80..."
 for i in {1..30}; do
-  STATUS=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:${PORT}" || echo "000")
-  if [ "$STATUS" = "200" ] || [ "$STATUS" = "302" ]; then
+  STATUS=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: wp.${DOMAIN}" "http://localhost" || echo "000")
+  if [ "$STATUS" = "200" ] || [ "$STATUS" = "301" ] || [ "$STATUS" = "302" ]; then
     echo "  [OK]  WordPress répond (HTTP $STATUS)"
     break
   fi
   if [ "$i" -eq 30 ]; then
     echo "  [KO]  WordPress ne répond pas après 60s (dernier status: $STATUS)"
-    $COMPOSE logs --tail=50 wordpress proxy
+    $COMPOSE logs --tail=50 wordpress reverseproxy
     exit 1
   fi
   sleep 2
@@ -72,5 +71,5 @@ done
 
 echo ""
 echo "Stack prod démarrée :"
-echo "  WordPress  → http://<IP_VM>:${PORT}"
-echo "  phpMyAdmin → http://<IP_VM>:${PMA_PORT}"
+echo "  WordPress  → http://wp.${DOMAIN}"
+echo "  phpMyAdmin → http://pma.${DOMAIN}"

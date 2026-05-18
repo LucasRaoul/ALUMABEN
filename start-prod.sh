@@ -31,15 +31,35 @@ echo "Repo distant   : ${REMOTE_REPO_DIR}"
 echo "Log local      : ${LOG_FILE}"
 echo ""
 
-# Pas de -t : on évite le TTY pour garder un log propre (sans codes ANSI).
-# L'output reste streamé en temps réel ligne par ligne.
-# set -e côté distant : si une commande échoue, ssh remonte exit code != 0
-# et le set -e local fait échouer le script ici aussi.
+# --- Envoi des fichiers de configuration sur la VM ---
+echo "Envoi des fichiers de configuration sur la VM..."
+ssh -p "$SSH_PORT" -i "$SSH_KEY_PATH" "$SSH_USER@$SSH_HOST" "mkdir -p ~/ALUMABEN/nginx"
+
+scp -P "$SSH_PORT" -i "$SSH_KEY_PATH" docker-compose.prod.yml "$SSH_USER@$SSH_HOST:~/ALUMABEN/docker-compose.prod.yml"
+scp -P "$SSH_PORT" -i "$SSH_KEY_PATH" nginx/nginx.prod.conf "$SSH_USER@$SSH_HOST:~/ALUMABEN/nginx/nginx.prod.conf"
+scp -P "$SSH_PORT" -i "$SSH_KEY_PATH" .env "$SSH_USER@$SSH_HOST:~/ALUMABEN/.env"
+
+echo "Démarrage des conteneurs sur la VM..."
 ssh -p "$SSH_PORT" -i "$SSH_KEY_PATH" "$SSH_USER@$SSH_HOST" "
   set -e
-  cd $REMOTE_REPO_DIR
-  chmod +x start-prod-vm.sh
-  ./start-prod-vm.sh
+  cd ~/ALUMABEN
+  set -a
+  source .env
+  set +a
+  
+  if [ -n \"\$DOCKERHUB_USERNAME\" ] && [ -n \"\$DOCKERHUB_TOKEN\" ]; then
+    echo \"Connexion à Docker Hub sur la VM...\"
+    echo \"\$DOCKERHUB_TOKEN\" | docker login -u \"\$DOCKERHUB_USERNAME\" --password-stdin
+  fi
+
+  echo \"Pull de l'image \$DOCKER_IMAGE...\"
+  docker pull \"\$DOCKER_IMAGE\"
+  
+  echo \"Démarrage de la stack docker...\"
+  docker compose -f docker-compose.prod.yml up -d
+  
+  echo \"État des conteneurs :\"
+  docker compose -f docker-compose.prod.yml ps
 "
 
 echo ""
