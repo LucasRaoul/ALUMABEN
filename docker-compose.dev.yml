@@ -79,9 +79,10 @@ services:
     depends_on:
       - wordpress
     volumes:
+      - ./wp-content/themes/alumaben:/var/www/html/wp-content/themes/alumaben
       - wp_html:/var/www/html
     networks:
-      frontend:
+      backend:
     environment:
       WORDPRESS_DB_HOST: ${WORDPRESS_DB_HOST}
       WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME}
