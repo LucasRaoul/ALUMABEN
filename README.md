@@ -13,17 +13,34 @@ Un thème WordPress simple avec un changeur de couleur d'arrière-plan interacti
 
 ```
 ├── Dockerfile                    # Image Docker pour la production
-├── docker-compose.dev.yml       # Configuration de l'environnement de développement
-├── docker-compose.prod.yml      # Configuration de l'environnement de production
-├── build-and-push.sh           # Script pour construire et pousser l'image Docker
-├── start-dev.sh                # Script pour démarrer l'environnement de développement
-├── start-prod.sh               # Script pour démarrer l'environnement de production
+├── docker-compose.dev.yml       # Stack dev (wordpress + db + phpmyadmin, wpcli en profile init)
+├── docker-compose.prod.yml      # Stack prod (image proprio + db + phpmyadmin + nginx reverse proxy)
+├── nginx/default.conf           # Config reverse proxy nginx (prod uniquement)
+├── build-and-push.sh           # Construire et pousser l'image Docker sur DockerHub
+├── start-dev.sh                # Démarrer l'environnement de développement
+├── start-prod.sh               # Démarrer l'environnement de production
 ├── .env.example                # Modèle de variables d'environnement
-├── wp-content/themes/alumaben/  # Fichiers du thème WordPress
-│   ├── functions.php           # Fonctions du thème et scripts en file d'attente
-│   ├── index.php               # Modèle principal du thème
-│   └── style.css               # Styles du thème
+├── wp-content/themes/alumaben/  # Fichiers du thème WordPress (bind-mount en dev, copié dans l'image en prod)
 ```
+
+## Architecture
+
+### Développement (4 conteneurs)
+```
+[wp.localhost]  ──► reverseproxy (Nginx) ──► wordpress ──► db (mariadb)
+[pma.localhost] ──► reverseproxy (Nginx) ──► phpmyadmin ──► db
+wpcli (profile "init") : install WP + activation thème (one-shot, backend)
+```
+Le thème est bind-mounté → modifications visibles en live sans rebuild.
+
+### Production (4 conteneurs)
+```
+[wp.DOMAIN]  ──► reverseproxy (Nginx) ──► wordpress ──► db (mariadb)
+[pma.DOMAIN] ──► reverseproxy (Nginx) ──► phpmyadmin ──► db
+```
+- Le code du thème est **embarqué dans l'image** (pas de bind-mount).
+- `db` est sur un network `backend` marqué `internal: true` (totalement isolé).
+- Seul `reverseproxy` (Nginx) expose le port `80` sur l'hôte.
 
 ## Démarrage Rapide
 
@@ -47,8 +64,8 @@ Un thème WordPress simple avec un changeur de couleur d'arrière-plan interacti
    ```
 
 4. Accéder à votre site WordPress :
-   - WordPress : http://localhost:8080 (ou votre PORT configuré)
-   - phpMyAdmin : http://localhost:8081 (ou votre PMA_PORT configuré)
+   - WordPress : http://wp.localhost
+   - phpMyAdmin : http://pma.localhost
 
 ### Configuration de Production
 
@@ -83,9 +100,11 @@ Copiez `.env.example` vers `.env` et configurez les variables suivantes :
 - `WORDPRESS_DB_USER` : Utilisateur de la base de données WordPress
 - `WORDPRESS_DB_PASSWORD` : Mot de passe de la base de données WordPress
 
-### Ports
-- `PORT` : Port WordPress (par défaut : 8080)
-- `PMA_PORT` : Port phpMyAdmin (par défaut : 8081)
+### Nginx Reverse Proxy
+- `DOMAIN` : Le domaine de base utilisé pour le routage (ex. `localhost` en dev, `<VM_IP>.nip.io` ou `votre-domaine.com` en prod)
+
+### Production
+- `DOCKER_IMAGE` : Image propriétaire à utiliser (ex. `votre-user/alumaben:latest`)
 
 ### Configuration WordPress (Optionnel)
 - `WP_URL` : URL du site WordPress
@@ -129,9 +148,10 @@ Lorsqu'il est prêt pour la production :
 - **WP-CLI** : Interface de ligne de commande WordPress
 
 ### Environnement de Production
-- **WordPress** : Image Docker personnalisée avec thème intégré
-- **MariaDB** : Serveur de base de données
-- **phpMyAdmin** : Interface de gestion de base de données
+- **WordPress** : Image Docker personnalisée avec thème intégré (DockerHub)
+- **MariaDB** : Serveur de base de données (network `backend` interne, non exposé)
+- **phpMyAdmin** : Interface de gestion de base de données (derrière le reverse proxy)
+- **Nginx** : Reverse proxy — seul service exposé sur l'hôte (port `80`), route les requêtes HTTP selon les domaines `wp.${DOMAIN}` et `pma.${DOMAIN}`.
 
 ## Prérequis
 
