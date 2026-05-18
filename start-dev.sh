@@ -40,7 +40,7 @@ if docker compose -f docker-compose.dev.yml ps db 2>/dev/null | grep -qE "(Up|ru
   BACKUP_FILE="backups/db_$(date +%Y%m%d_%H%M%S).sql"
   echo "Sauvegarde DB → $BACKUP_FILE"
   docker compose -f docker-compose.dev.yml exec -T db \
-    mysqldump -u"${MYSQL_USER}" -p"${MYSQL_PASSWORD}" "${MYSQL_DATABASE}" > "$BACKUP_FILE"
+    mariadb-dump -u"${MYSQL_USER}" -p"${MYSQL_PASSWORD}" "${MYSQL_DATABASE}" > "$BACKUP_FILE"
   echo "Sauvegarde terminée."
 else
   echo "Container DB non actif — pas de sauvegarde."
@@ -53,7 +53,7 @@ docker compose -f docker-compose.dev.yml up -d
 # --- Attente que WordPress réponde ---
 echo "Attente que WordPress réponde..."
 for i in {1..60}; do
-  if curl -s -o /dev/null -w "%{http_code}" "http://localhost:${DEV_PORT}" | grep -qE "200|302"; then
+  if curl -s -o /dev/null -w "%{http_code}" -H "Host: wp.localhost" "http://localhost" | grep -qE "200|301|302"; then
     echo "WordPress UP."
     break
   fi
@@ -66,5 +66,5 @@ docker compose -f docker-compose.dev.yml --profile init run --rm wpcli
 
 echo ""
 echo "Stack dev démarrée :"
-echo "  WordPress  → http://localhost:${DEV_PORT}"
-echo "  phpMyAdmin → http://localhost:${PMA_PORT}"
+echo "  WordPress  → http://wp.localhost"
+echo "  phpMyAdmin → http://pma.localhost"
