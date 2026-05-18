@@ -1,97 +1,84 @@
 /*
 Theme Name: Alumaben
-Description: Thème interactif - texte blanc invisible sur fond blanc
-Version: 1.0
+Description: Corporate landing page
+Version: 1.1
 */
 
 *, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
 }
 
 body {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background-color: #ffffff;
-  transition: background-color 0.5s ease;
+    min-height: 100vh;
+    background-color: #f5f6f8;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #2c2c2c;
 }
 
-.container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 40px;
+.page-wrapper {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 24px;
 }
 
-.logo-section {
-  margin-bottom: 20px;
+/* Header / Logo */
+.header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 52px;
 }
 
-.logo {
-  width: 150px;
-  height: 150px;
-  color: #999999;
-  animation: float 3s ease-in-out infinite;
+.logo-mark svg {
+    width: 96px;
+    height: 96px;
 }
 
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-20px);
-  }
+.company-name {
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.35em;
+    color: #1a3a5c;
+    text-transform: uppercase;
 }
 
-.content {
-  text-align: center;
+/* Main content */
+.main {
+    max-width: 620px;
+    text-align: center;
 }
 
-.hidden-text {
-  color: #ffffff;
-  font-weight: 300;
-  line-height: 1.6;
-  margin: 10px 0;
-  transition: color 0.5s ease;
-  max-width: 500px;
+.tagline {
+    font-size: 2rem;
+    font-weight: 600;
+    color: #1a3a5c;
+    line-height: 1.25;
+    margin-bottom: 28px;
 }
 
-h1.hidden-text {
-  font-size: 2.5rem;
-  font-weight: 600;
-  margin-bottom: 20px;
+.description {
+    font-size: 1.05rem;
+    line-height: 1.8;
+    color: #4a4a4a;
+    margin-bottom: 20px;
 }
 
-p.hidden-text {
-  font-size: 1.1rem;
+.sub {
+    font-size: 0.9rem;
+    color: #888;
+    font-style: italic;
+    line-height: 1.6;
 }
 
-#change-color {
-  padding: 12px 40px;
-  font-size: 1rem;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-radius: 50px;
-  background-color: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-
-#change-color:hover {
-  background-color: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.5);
-  transform: scale(1.05);
-}
-
-#change-color:active {
-  transform: scale(0.98);
+/* Footer */
+.footer {
+    margin-top: 72px;
+    font-size: 0.8rem;
+    color: #aaa;
 }
