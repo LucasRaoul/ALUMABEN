@@ -33,7 +33,11 @@ echo ""
 
 # --- Envoi des fichiers de configuration sur la VM ---
 echo "Envoi des fichiers de configuration sur la VM..."
-ssh -p "$SSH_PORT" -i "$SSH_KEY_PATH" "$SSH_USER@$SSH_HOST" "mkdir -p ~/ALUMABEN/nginx"
+ssh -p "$SSH_PORT" -i "$SSH_KEY_PATH" "$SSH_USER@$SSH_HOST" "
+  mkdir -p ~/ALUMABEN/nginx
+  [ -d ~/ALUMABEN/nginx/nginx.prod.conf ] && rm -rf ~/ALUMABEN/nginx/nginx.prod.conf || true
+  [ -d ~/ALUMABEN/nginx/nginx.conf ] && rm -rf ~/ALUMABEN/nginx/nginx.conf || true
+"
 
 scp -P "$SSH_PORT" -i "$SSH_KEY_PATH" docker-compose.prod.yml "$SSH_USER@$SSH_HOST:~/ALUMABEN/docker-compose.prod.yml"
 scp -P "$SSH_PORT" -i "$SSH_KEY_PATH" nginx/nginx.prod.conf "$SSH_USER@$SSH_HOST:~/ALUMABEN/nginx/nginx.prod.conf"
