@@ -17,7 +17,7 @@ Un thème WordPress simple avec un changeur de couleur d'arrière-plan interacti
 ├── docker-compose.prod.yml      # Stack prod (image proprio + db + phpmyadmin + nginx reverse proxy)
 ├── nginx/nginx.conf             # Config reverse proxy nginx (dev)
 ├── nginx/nginx.prod.conf        # Config reverse proxy nginx (prod, utilise ${DOMAIN})
-├── build-and-push.sh           # Construire et pousser l'image Docker sur DockerHub
+├── deploy-dockhub.sh           # Construire et pousser l'image Docker sur DockerHub
 ├── start-dev.sh                # Démarrer l'environnement de développement
 ├── start-prod.sh               # Démarrer l'environnement de production
 ├── .env.example                # Modèle de variables d'environnement
@@ -32,14 +32,16 @@ Un thème WordPress simple avec un changeur de couleur d'arrière-plan interacti
 [pma.localhost] ──► reverseproxy (Nginx) ──► phpmyadmin ──► db
 wpcli (profile "init") : install WP + activation thème (one-shot, backend)
 ```
-Le thème est bind-mounté → modifications visibles en live sans rebuild.
+En dev, **seul le dossier du thème** `wp-content/themes/alumaben` est bind-mounté → les modifs du thème sont visibles en live (rafraîchir le navigateur), sans rebuild ni redémarrage. Le reste de WordPress vit dans le volume `wp_html`.
 
 ### Production (4 conteneurs)
 ```
 [wp.DOMAIN]  ──► reverseproxy (Nginx) ──► wordpress ──► db (mariadb)
 [pma.DOMAIN] ──► reverseproxy (Nginx) ──► phpmyadmin ──► db
 ```
-- Le code du thème est **embarqué dans l'image** (pas de bind-mount).
+- Le code du thème est **embarqué dans l'image** (`COPY` dans le `Dockerfile`, pas de bind-mount). Une modif du thème nécessite donc de rebuild **et publier** l'image.
+- Le compose de prod **ne build pas** : il consomme une image déjà publiée via `${DOCKER_IMAGE}`.
+- L'image de prod est **épinglée** (`wordpress:6.7-php8.3-apache`), alors que le dev utilise `wordpress:latest` — dev et prod ne tournent pas forcément sur les mêmes versions WordPress/PHP.
 - `db` est sur un network `backend` marqué `internal: true` (totalement isolé).
 - Seul `reverseproxy` (Nginx) expose le port `80` sur l'hôte.
 
@@ -69,7 +71,7 @@ Le thème est bind-mounté → modifications visibles en live sans rebuild.
    ./start-dev.sh
    ```
 
-4. Accéder à votre site WordPress :
+5. Accéder à votre site WordPress :
    - WordPress : http://wp.localhost
    - phpMyAdmin : http://pma.localhost
 
@@ -191,7 +193,8 @@ Copiez `.env.example` vers `.env` et configurez les variables suivantes :
 
 Les fichiers du thème sont situés dans `wp-content/themes/alumaben/` :
 
-- `style.css` : Feuille de style principale avec les informations du thème et les styles
+- `style.css` : Métadonnées du thème (obligatoire pour que WordPress reconnaisse le thème)
+- `front-page.php` : Template de la page d'accueil — logo, color picker interactif, palettes
 - `index.php` : Fichier modèle principal avec la fonctionnalité de changement d'arrière-plan
 - `functions.php` : Fonctions du thème pour mettre en file d'attente les styles
 
@@ -204,23 +207,25 @@ En mode développement, les fichiers du thème sont montés en volumes, donc les
 Lorsqu'il est prêt pour la production :
 
 1. Effectuez vos modifications sur le thème
-2. Construisez et poussez l'image Docker :
+2. Renseignez `DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN` dans `.env`
+3. Construisez et poussez l'image Docker :
    ```bash
-   ./build-and-push.sh votre-nom-utilisateur-dockerhub
+   ./deploy-dockhub.sh
    ```
-3. Mettez à jour votre `.env` de production avec la nouvelle image
-4. Déployez en utilisant `./start-prod.sh`
+   *Le script lit les credentials depuis `.env` et publie `$DOCKERHUB_USERNAME/alumaben:latest`.*
+4. Vérifiez que `DOCKER_IMAGE` dans `.env` pointe sur l'image publiée
+5. Déployez en utilisant `./start-prod.sh`
 
 ## Services
 
 ### Environnement de Développement
-- **WordPress** : WordPress le plus récent avec thème personnalisé
+- **WordPress** : `wordpress:latest` (thème en bind-mount)
 - **MariaDB** : Serveur de base de données
 - **phpMyAdmin** : Interface de gestion de base de données
 - **WP-CLI** : Interface de ligne de commande WordPress
 
 ### Environnement de Production
-- **WordPress** : Image Docker personnalisée avec thème intégré (DockerHub)
+- **WordPress** : image Docker personnalisée basée sur `wordpress:6.7-php8.3-apache`, thème intégré (`COPY`), publiée sur DockerHub
 - **MariaDB** : Serveur de base de données (network `backend` interne, non exposé)
 - **phpMyAdmin** : Interface de gestion de base de données (derrière le reverse proxy)
 - **Nginx** : Reverse proxy — seul service exposé sur l'hôte (port `80`), route les requêtes HTTP selon les domaines `wp.${DOMAIN}` et `pma.${DOMAIN}`.
