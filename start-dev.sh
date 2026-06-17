@@ -40,7 +40,8 @@ if docker compose -f docker-compose.dev.yml ps db 2>/dev/null | grep -qE "(Up|ru
   BACKUP_FILE="backups/db_$(date +%Y%m%d_%H%M%S).sql"
   echo "Sauvegarde DB → $BACKUP_FILE"
   docker compose -f docker-compose.dev.yml exec -T db \
-    mariadb-dump -u"${MYSQL_USER}" -p"${MYSQL_PASSWORD}" "${MYSQL_DATABASE}" > "$BACKUP_FILE"
+    mariadb-dump -u"${MYSQL_USER}" -p"${MYSQL_PASSWORD}" "${MYSQL_DATABASE}" \
+    | grep -v "enable the sandbox mode" > "$BACKUP_FILE"
   echo "Sauvegarde terminée."
 else
   echo "Container DB non actif — pas de sauvegarde."

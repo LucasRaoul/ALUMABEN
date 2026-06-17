@@ -15,7 +15,8 @@ Un thème WordPress simple avec un changeur de couleur d'arrière-plan interacti
 ├── Dockerfile                    # Image Docker pour la production
 ├── docker-compose.dev.yml       # Stack dev (wordpress + db + phpmyadmin, wpcli en profile init)
 ├── docker-compose.prod.yml      # Stack prod (image proprio + db + phpmyadmin + nginx reverse proxy)
-├── nginx/default.conf           # Config reverse proxy nginx (prod uniquement)
+├── nginx/nginx.conf             # Config reverse proxy nginx (dev)
+├── nginx/nginx.prod.conf        # Config reverse proxy nginx (prod, utilise ${DOMAIN})
 ├── build-and-push.sh           # Construire et pousser l'image Docker sur DockerHub
 ├── start-dev.sh                # Démarrer l'environnement de développement
 ├── start-prod.sh               # Démarrer l'environnement de production
