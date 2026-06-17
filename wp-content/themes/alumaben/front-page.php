@@ -13,7 +13,7 @@
 //   'blush'      — soft dusty rose    #f2e4e1
 //   'midnight'   — deep blue-black    #0a0a1a
 // ============================================================
-$bg_mode = 2;
+$bg_mode = 1;
 // ============================================================
 
 $palettes = [
@@ -149,8 +149,8 @@ $logo_color = '#7a9fc2';
     </div>
 
     <span class="company-name" id="company-name">ALUMABEN</span>
-    <span class="company-name" id="company-name">WOLA YA QUELQU'UN A COTÉ ?!!!</span>
-    <p>vive le cesi</p>
+        <p>vive le cesi</p>  
+        
   </div>
 
   <!-- Background color picker -->
