@@ -60,7 +60,7 @@ ssh -p "$SSH_PORT" -i "$SSH_KEY_PATH" "$SSH_USER@$SSH_HOST" "
   docker pull \"\$DOCKER_IMAGE\"
   
   echo \"Démarrage de la stack docker...\"
-  docker compose -f docker-compose.prod.yml up -d
+  docker compose -f docker-compose.prod.yml up -d --force-recreate --renew-anon-volumes
   
   echo \"État des conteneurs :\"
   docker compose -f docker-compose.prod.yml ps
