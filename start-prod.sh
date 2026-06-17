@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Ce script tourne sur la MACHINE LOCALE du dev.
-# Il se connecte en SSH à la VM de prod et y déclenche start-prod-vm.sh
-# (qui fait docker pull + compose up + vérifs).
+# Il envoie les fichiers d'orchestration sur la VM de prod via scp, puis s'y
+# connecte en SSH pour faire docker login + pull + compose up.
 
 if [ ! -f ".env" ]; then
   echo "Fichier .env manquant. Crée-le à partir de .env.example."
