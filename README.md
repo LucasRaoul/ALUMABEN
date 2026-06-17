@@ -72,8 +72,8 @@ En dev, **seul le dossier du thème** `wp-content/themes/alumaben` est bind-moun
    ```
 
 5. Accéder à votre site WordPress :
-   - WordPress : http://wp.localhost
-   - phpMyAdmin : http://pma.localhost
+   - WordPress : http://wp.localhost:83
+   - phpMyAdmin : http://pma.localhost:83
 
 ### Configuration de Production (VM VirtualBox Debian)
 

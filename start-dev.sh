@@ -54,7 +54,7 @@ docker compose -f docker-compose.dev.yml up -d
 # --- Attente que WordPress réponde ---
 echo "Attente que WordPress réponde..."
 for i in {1..60}; do
-  if curl -s -o /dev/null -w "%{http_code}" -H "Host: wp.localhost" "http://localhost" | grep -qE "200|301|302"; then
+  if curl -s -o /dev/null -w "%{http_code}" -H "Host: wp.localhost" "http://localhost:83" | grep -qE "200|301|302"; then
     echo "WordPress UP."
     break
   fi
@@ -67,5 +67,5 @@ docker compose -f docker-compose.dev.yml --profile init run --rm wpcli
 
 echo ""
 echo "Stack dev démarrée :"
-echo "  WordPress  → http://wp.localhost"
-echo "  phpMyAdmin → http://pma.localhost"
+echo "  WordPress  → http://wp.localhost:83"
+echo "  phpMyAdmin → http://pma.localhost:83"
