@@ -149,7 +149,8 @@ $logo_color = '#7a9fc2';
     </div>
 
     <span class="company-name" id="company-name">ALUMABEN</span>
-    <p>vive le cesi</p>
+        <p>vive le cesi</p>  
+        
   </div>
 
   <!-- Background color picker -->
