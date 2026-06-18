@@ -26,7 +26,7 @@ jobs:
           sed -i 's/DEV_PORT=8080/DEV_PORT=80/' .env
           sed -i 's|WP_URL=http://localhost:8080|WP_URL=http://localhost:80|' .env
           # Lancer la stack de test (nginx sert de reverse proxy vers wordpress)
-          docker compose -f docker-compose.dev.yml up -d db wordpress nginx
+          docker compose -f docker-compose.dev.yml up -d db wordpress reverseproxy
           # Attendre que MariaDB soit healthy (basé sur le healthcheck du compose)
           echo "Waiting for MariaDB to be healthy..."
           for i in {1..30}; do
